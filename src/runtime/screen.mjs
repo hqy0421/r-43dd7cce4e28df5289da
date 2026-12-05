@@ -1,5 +1,26 @@
 import { locales, screens } from "../contract/lightbox.mjs";
-import { resolveMessage } from "./messages.mjs";
+import { resolveMessageParts } from "./messages.mjs";
+
+// Append resolved message segments to an element. Template literals become
+// text nodes; every parameter becomes its own <bdi dir="auto"> island.
+// The island isolates the value from the sentence's base direction and lets
+// the value's first strong character decide its reading direction, while the
+// element's text content stays exactly the parameter's logical characters
+// (selection, copy and textContent are unchanged).
+export function appendMessageSegments(element, segments) {
+  const doc = element.ownerDocument;
+  for (const segment of segments) {
+    if (segment.kind === "text") {
+      element.append(doc.createTextNode(segment.text));
+    } else {
+      const island = doc.createElement("bdi");
+      island.setAttribute("dir", "auto");
+      island.dataset.parameter = segment.name;
+      island.textContent = segment.text;
+      element.append(island);
+    }
+  }
+}
 
 export function renderScreen(container, catalog, scene, onNavigate) {
   const doc = container.ownerDocument;
@@ -13,14 +34,14 @@ export function renderScreen(container, catalog, scene, onNavigate) {
   for (const slot of screens[screen].slots) {
     if (slot.afterConfirm && !confirmed) continue;
     const node = doc.createElement(slot.element);
-    const result = resolveMessage(catalog, slot.key, args);
-    node.textContent = result.text;
+    const result = resolveMessageParts(catalog, slot.key, args);
     node.lang = result.locale;
     node.dir = result.dir;
     node.dataset.slot = slot.name;
     node.dataset.key = slot.key;
     node.dataset.branch = result.branch;
     node.dataset.origin = result.origin;
+    appendMessageSegments(node, result.segments);
     if (slot.element === "button") {
       node.type = "button";
       node.addEventListener("click", () => {

@@ -1,5 +1,6 @@
 import { locales, messages, profiles } from "../contract/lightbox.mjs";
 import { branchExamples, inspectFormRows, inspectResolved, usages } from "../proof/inspector.mjs";
+import { appendMessageSegments } from "../runtime/screen.mjs";
 import { badge, button, configureDialog, field, label, node, saveFile, select, status, table } from "./widgets.mjs";
 
 function tokens(details) {
@@ -116,7 +117,8 @@ export function stringInspector(dialog, context, forms) {
     try {
       const actual = sample();
       status(notice, actual.locale === locale ? "" : "The active editor forms do not meet the contract. The example shows English source text.");
-      const preview = node("p", actual.text, { class: "tool-resolved", dir: actual.dir, lang: actual.locale });
+      const preview = node("p", null, { class: "tool-resolved", dir: actual.dir, lang: actual.locale });
+      appendMessageSegments(preview, actual.segments);
       resolvedPanel.replaceChildren(node("h3", "Rendered branch · " + actual.branch), preview, measures(actual));
       if (actual.kinds.length) resolvedPanel.append(table(["Name", "Type", "Example"], actual.kinds.map(item =>
         [item.name, item.type, node("bdi", String(item.value))])));

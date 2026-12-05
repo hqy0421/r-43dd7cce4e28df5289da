@@ -43,6 +43,39 @@ function listIssues(id, issues) {
     [key, branch, detail].filter(Boolean).join(" · "))));
 }
 
+function focusBranch(branch) {
+  const field = formBox.querySelector("textarea[data-branch=" + JSON.stringify(branch) + "]");
+  if (!field) return;
+  field.focus();
+  field.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+// The contract reports every problem against a locale branch. Show that branch
+// as an explicit, focusable target (and mark its editor field) so a translator
+// who pasted manual direction controls can go straight to the form to clean.
+function listEditorIssues(issues) {
+  const list = byId("issues");
+  list.replaceChildren(...issues.map(({ branch, detail }) => {
+    const item = node("li");
+    if (branch) {
+      const jump = node("button", "Branch " + branch);
+      jump.type = "button";
+      jump.className = "issue-branch";
+      jump.addEventListener("click", () => focusBranch(branch));
+      item.append(jump, document.createTextNode(detail));
+    } else {
+      item.textContent = detail;
+    }
+    return item;
+  }));
+  const flagged = new Set(issues.map((issue) => issue.branch).filter(Boolean));
+  for (const field of formBox.querySelectorAll("textarea")) {
+    const invalid = flagged.has(field.dataset.branch);
+    field.setAttribute("aria-invalid", String(invalid));
+    field.classList.toggle("branch-invalid", invalid);
+  }
+}
+
 function fillMessagePicker() {
   const previous = key();
   keyPicker.replaceChildren(...messageKeys.map((id) => {
@@ -103,7 +136,7 @@ function proof() {
   if (!state) return;
   const forms = currentForms();
   const issues = inspectMessage(key(), locale(), forms);
-  listIssues("issues", issues);
+  listEditorIssues(issues);
   const entries = Object.fromEntries(Object.entries(state.rows[locale()]).filter(([, entry]) => entry.approved)
     .map(([id, entry]) => [id, entry.approved.forms]));
   if (!issues.length) entries[key()] = forms;

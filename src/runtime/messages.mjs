@@ -20,6 +20,12 @@ export function loadCatalog(doc) {
   return { locale: doc.locale, entries: structuredClone(doc.messages) };
 }
 
+function formatArgument(locale, value) {
+  return typeof value === "number"
+    ? new Intl.NumberFormat(locale, { numberingSystem: locales[locale].numberingSystem }).format(value)
+    : value;
+}
+
 export function resolveMessage(catalog, key, args) {
   if (!hasMessage(key)) throw new RangeError("Unknown message: " + key);
   validateArgs(key, args);
@@ -29,8 +35,24 @@ export function resolveMessage(catalog, key, args) {
   const branch = branchFor(key, locale, args);
   const text = tokens(forms[branch]).map((part) => {
     if ("text" in part) return part.text;
-    const value = args[part.name];
-    return typeof value === "number" ? new Intl.NumberFormat(locale, { numberingSystem: locales[locale].numberingSystem }).format(value) : value;
+    return formatArgument(locale, args[part.name]);
   }).join("");
   return { text, locale, branch, dir: locales[locale].dir, origin: translated ? "translation" : "source" };
+}
+
+// Same resolution as resolveMessage, but keeps template literals and each
+// substituted parameter as separate segments. The DOM consumer wraps every
+// parameter segment in a bidi isolation island so mixed-direction values
+// (bilingual recipient names, slashed alphanumeric codes) keep their own
+// reading direction without inserting any control characters into the text.
+export function resolveMessageParts(catalog, key, args) {
+  const resolved = resolveMessage(catalog, key, args);
+  const translated = Object.hasOwn(catalog.entries, key);
+  const forms = translated ? catalog.entries[key] : messages[key].source;
+  const template = forms[resolved.branch];
+  const segments = tokens(template).map((part) => {
+    if ("text" in part) return { kind: "text", text: part.text };
+    return { kind: "parameter", name: part.name, text: formatArgument(resolved.locale, args[part.name]) };
+  });
+  return { ...resolved, segments };
 }

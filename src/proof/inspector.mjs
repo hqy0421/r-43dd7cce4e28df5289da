@@ -1,6 +1,6 @@
 import { branchesFor, inspectMessage, tokens } from "../contract/index.mjs";
 import { locales, messages, profiles, screens } from "../contract/lightbox.mjs";
-import { resolveMessage } from "../runtime/messages.mjs";
+import { resolveMessageParts } from "../runtime/messages.mjs";
 
 const whitespace = {
   "\u00a0": "No-break space",
@@ -68,7 +68,7 @@ export function inspectResolved(locale, key, forms, profile, count) {
   const formIssues = inspectMessage(key, locale, forms);
   const catalog = { locale, entries: formIssues.length ? {} : { [key]: forms } };
   const args = { ...profiles[profile], count };
-  const record = resolveMessage(catalog, key, args);
+  const record = resolveMessageParts(catalog, key, args);
   const type = Object.entries(messages[key].args).map(([name, type]) => ({ name, type, value: args[name] }));
   return { ...record, kinds: type, ...details(record.locale, record.text) };
 }

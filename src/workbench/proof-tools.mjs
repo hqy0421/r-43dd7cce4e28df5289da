@@ -2,18 +2,17 @@ import { profiles, screens } from "../contract/lightbox.mjs";
 import { approvedPreview, digestProof, matrixCases, runProof } from "../proof/matrix.mjs";
 import { proofCSV } from "../release/overview.mjs";
 import { inspectSlot } from "../runtime/sample.mjs";
+import { appendMessageSegments } from "../runtime/screen.mjs";
 import { badge, button, configureDialog, field, group, label, node, saveFile, select, status, table } from "./widgets.mjs";
 
 function translations(catalog, row) {
   const sample = inspectSlot(catalog, row.screen, row.slot, row.profile, row.count);
   const body = node("div");
   const values = node("dl", null, { class: "tool-slot" });
-  const docStrings = [
-    ["English source", sample.original], ["Rendered text", sample.received],
-  ];
-  for (const [name, text] of docStrings) {
-    values.append(node("dt", name), node("dd", text.text, { lang: text.locale, dir: text.dir }));
-  }
+  const source = node("dd", sample.original.text, { lang: sample.original.locale, dir: sample.original.dir });
+  const rendered = node("dd", null, { lang: sample.received.locale, dir: sample.received.dir });
+  appendMessageSegments(rendered, sample.received.segments);
+  values.append(node("dt", "English source"), source, node("dt", "Rendered text"), rendered);
   body.append(values);
   if (sample.arguments.length) {
     body.append(table(["Argument", "Type", "Current value"], sample.arguments.map(item =>
